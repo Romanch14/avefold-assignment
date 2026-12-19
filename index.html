@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #e8effc;
+      --wash: radial-gradient(ellipse at 8% 10%, #c6dcff 0%, transparent 45%),
+        radial-gradient(ellipse at 95% 22%, #dfd0fa 0%, transparent 42%),
+        radial-gradient(ellipse at 48% 95%, #c6eae9 0%, transparent 48%);
+      --glass: rgba(255, 255, 255, .78);
+      --control: rgba(255, 255, 255, .76);
+      --text: #192641; --muted: #445571; --accent: #304fae;
+      --primary: #304fae; --on-primary: #fff;
+      --chip: #e1e9ff; --line: rgba(91, 112, 153, .30);
+      --edge: rgba(255, 255, 255, .95); --danger: #a51e2b;
+      --shadow: 0 12px 32px rgba(39, 59, 100, .12), 0 2px 6px rgba(39, 59, 100, .06);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #101828;
+      --wash: radial-gradient(ellipse at 8% 10%, #233d68 0%, transparent 45%),
+        radial-gradient(ellipse at 95% 22%, #392b58 0%, transparent 42%),
+        radial-gradient(ellipse at 48% 95%, #173b42 0%, transparent 48%);
+      --glass: rgba(28, 40, 60, .86);
+      --control: rgba(39, 53, 76, .90);
+      --text: #f1f5ff; --muted: #c0cce0; --accent: #b3c7ff;
+      --primary: #b3c7ff; --on-primary: #16264a;
+      --chip: #303f62; --line: rgba(163, 186, 226, .26);
+      --edge: rgba(175, 196, 232, .35); --danger: #ffb4bb;
+      --shadow: 0 12px 32px rgba(0, 0, 0, .22), 0 2px 6px rgba(0, 0, 0, .12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: var(--wash), var(--bg); background-attachment: fixed;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: auto; padding: clamp(16px, 4vw, 44px); }
+    header, .section-heading, .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header, .section-heading { justify-content: space-between; }
+    header {
+      margin-bottom: 36px; padding: clamp(18px, 3vw, 30px);
+      background: var(--glass); border: 1px solid var(--edge);
+      border-radius: 24px; box-shadow: var(--shadow);
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; letter-spacing: -.035em; }
+    h2 { letter-spacing: -.02em; }
+    header p { margin-top: 5px; }
+    .muted { color: var(--muted); }
+    button, input { font: inherit; }
+    button {
+      cursor: pointer; border: 1px solid var(--line); color: var(--text);
+      background: var(--control); padding: 10px 16px; border-radius: 12px;
+      min-height: 44px; font-weight: 600;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .danger { color: var(--danger); }
+    button:disabled { opacity: .65; cursor: not-allowed; }
+    .section-heading { margin-bottom: 18px; padding: 0 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; }
+    .profile {
+      background: var(--glass); border: 1px solid var(--edge); border-radius: 22px;
+      padding: clamp(20px, 3vw, 26px); box-shadow: var(--shadow); min-width: 0;
+      display: flex; flex-direction: column; align-items: flex-start;
+    }
+    header, .profile, dialog, button, input {
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    }
+    .avatar {
+      width: 60px; height: 60px; border-radius: 18px; background: var(--chip);
+      border: 1px solid var(--line); color: var(--accent); display: grid; place-items: center;
+      font-size: 22px; font-weight: 700; margin-bottom: 16px;
+    }
+    h3 { font-size: 23px; line-height: 1.25; overflow-wrap: anywhere; }
+    .role { margin-top: 5px; overflow-wrap: anywhere; }
+    .skills { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; width: 100%; }
+    .skills h4 { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+    ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+    li {
+      background: var(--chip); color: var(--accent); padding: 6px 11px; border-radius: 20px;
+      border: 1px solid var(--line); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; max-width: 100%;
+    }
+    .actions { margin-top: 18px; }
+    .profile .actions { margin-top: auto; padding-top: 20px; }
+    dialog {
+      width: min(440px, calc(100% - 28px)); max-height: 90vh;
+      border: 1px solid var(--edge); border-radius: 22px; background: var(--glass);
+      color: var(--text); padding: clamp(20px, 4vw, 28px); box-shadow: var(--shadow);
+    }
+    dialog::backdrop { background: rgba(12, 20, 39, .48); }
+    form { display: grid; gap: 14px; }
+    label { display: grid; gap: 5px; font-weight: 600; }
+    input {
+      width: 100%; padding: 11px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--control); color: var(--text);
+    }
+    input::placeholder { color: var(--muted); opacity: 1; }
+    .error { color: var(--danger); }
+    .error:empty, #status:empty { display: none; }
+    #status { margin-top: 16px; color: var(--muted); }
+    @supports not (backdrop-filter: blur(1px)) {
+      :root { --glass: #f7f9ff; --control: #f4f7ff; }
+      :root[data-theme="dark"] { --glass: #202d43; --control: #283750; }
+    }
+    @media (max-width: 520px) {
+      header { margin-bottom: 24px; border-radius: 18px; }
+      .section-heading .primary { width: 100%; }
+      .profile { border-radius: 18px; }
+      .actions button { flex: 1 1 auto; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      header, .profile, dialog, button, input { -webkit-backdrop-filter: none; backdrop-filter: none; }
+      :root { --glass: #f7f9ff; --control: #f4f7ff; }
+      :root[data-theme="dark"] { --glass: #202d43; --control: #283750; }
+    }
+  
+    /* Decorative shapes sit behind the dashboard and show through the glass. */
+    .ambient {
+      position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+    }
+    .orb { position: absolute; border-radius: 50%; filter: blur(3px); }
+    .orb-blue {
+      width: clamp(230px, 38vw, 560px); aspect-ratio: 1;
+      top: 17%; left: 12%;
+      background: linear-gradient(145deg, #70adf4, #a2c8ff);
+    }
+    .orb-violet {
+      width: clamp(210px, 31vw, 460px); aspect-ratio: 1;
+      top: 35%; right: 10%;
+      background: linear-gradient(145deg, #b495ec, #e2b8eb);
+    }
+    .orb-teal {
+      width: clamp(180px, 27vw, 400px); aspect-ratio: 1;
+      bottom: -12%; left: 38%;
+      background: linear-gradient(145deg, #78d1c6, #a7e4dc);
+    }
+    :root[data-theme="dark"] .orb-blue { background: linear-gradient(145deg, #244d83, #376aa8); }
+    :root[data-theme="dark"] .orb-violet { background: linear-gradient(145deg, #503b80, #774d88); }
+    :root[data-theme="dark"] .orb-teal { background: linear-gradient(145deg, #235e62, #367b78); }
+    .container { position: relative; z-index: 1; }
+    :root { --glass: rgba(255, 255, 255, .64); --control: rgba(255, 255, 255, .86); }
+    :root[data-theme="dark"] { --glass: rgba(28, 40, 60, .72); --control: rgba(39, 53, 76, .94); }
+    header, .profile, dialog {
+      -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+    }
+    button, input { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    @media (max-width: 520px) {
+      .orb-blue { top: 16%; left: -25%; }
+      .orb-violet { top: 42%; right: -24%; }
+      .orb-teal { bottom: -8%; left: 14%; }
+    }
+    @supports not (backdrop-filter: blur(1px)) {
+      :root { --glass: #f7f9ff; --control: #f4f7ff; }
+      :root[data-theme="dark"] { --glass: #202d43; --control: #283750; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      :root { --glass: #f7f9ff; --control: #f4f7ff; }
+      :root[data-theme="dark"] { --glass: #202d43; --control: #283750; }
+      header, .profile, dialog { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+
+  
+    /* Motion respects the system's reduced-motion setting. */
+    :root { --motion: 220ms; --ease: cubic-bezier(.2, .7, .2, 1); }
+    body, header, .profile, dialog, button, input, .avatar, li {
+      transition: color var(--motion) var(--ease), background-color var(--motion) var(--ease),
+        border-color var(--motion) var(--ease), box-shadow var(--motion) var(--ease);
+    }
+    .profile {
+      transition: color var(--motion) var(--ease), background-color var(--motion) var(--ease),
+        border-color var(--motion) var(--ease), box-shadow var(--motion) var(--ease),
+        transform var(--motion) var(--ease);
+    }
+    button { transition: color 180ms var(--ease), background-color 180ms var(--ease),
+      border-color 180ms var(--ease), transform 160ms var(--ease), box-shadow 180ms var(--ease); }
+    button:active:not(:disabled) { transform: scale(.97); }
+    @media (hover: hover) and (pointer: fine) {
+      .profile:not(.leaving):hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(39, 59, 100, .18); }
+      button:hover:not(:disabled) { box-shadow: 0 3px 10px rgba(39, 59, 100, .12); }
+    }
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes card-out {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(8px) scale(.98); }
+    }
+    .profile.entering { animation: card-in var(--motion) var(--ease) both; }
+    .profile.leaving { animation: card-out 180ms var(--ease) both; pointer-events: none; }
+    @keyframes dialog-in {
+      from { opacity: 0; transform: translateY(10px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes dialog-out {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(8px) scale(.98); }
+    }
+    @keyframes backdrop-in { from { background: transparent; } }
+    @keyframes backdrop-out { to { background: transparent; } }
+    dialog[open] { animation: dialog-in var(--motion) var(--ease) both; }
+    dialog[open]::backdrop { animation: backdrop-in var(--motion) var(--ease) both; }
+    dialog[open].closing { animation: dialog-out 180ms var(--ease) both; }
+    dialog[open].closing::backdrop { animation: backdrop-out 180ms var(--ease) both; }
+    ::view-transition-old(root), ::view-transition-new(root) {
+      animation-duration: 220ms;
+      animation-timing-function: ease-in-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important; scroll-behavior: auto !important;
+      }
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .01ms !important; }
+      .profile:hover, button:active:not(:disabled) { transform: none; }
+    }
+    .custom-sections { width: 100%; border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+    .custom-heading, .section-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .custom-heading { justify-content: space-between; }
+    .custom-heading h4, .custom-item h5 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+    .custom-count { font-size: 14px; }
+    .custom-item { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--control); }
+    .custom-content { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .section-actions { margin-top: 10px; }
+    .custom-sections button { font-size: 14px; padding: 7px 12px; }
+    textarea { width: 100%; min-height: 120px; resize: vertical; font: inherit; padding: 11px;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--control); color: var(--text); }
+    textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    .grid { display: block; columns: var(--columns, 1) 280px; column-gap: 18px; }
+    .profile { break-inside: avoid; margin: 0 0 18px; }
+    .custom-item { width: 100%; }
+    .draft-section { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line);
+      border-radius: 14px; background: var(--control); }
+    .draft-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .draft-list { display: grid; gap: 12px; }
+    .draft-area[hidden] { display: none; }
+    .draft-area { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .profile { position: relative; }
+    .pdf-download {
+      position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; min-height: 40px;
+      padding: 8px; display: grid; place-items: center; color: var(--accent);
+      opacity: 1; transition: opacity 180ms var(--ease), transform 160ms var(--ease),
+        background-color 180ms var(--ease), border-color 180ms var(--ease);
+    }
+    .pdf-download svg { width: 21px; height: 21px; }
+    .pdf-tip {
+      position: absolute; top: calc(100% + 7px); right: 0; white-space: nowrap;
+      background: var(--text); color: var(--card, var(--bg)); border-radius: 8px;
+      padding: 5px 9px; font-size: 12px; font-weight: 600; line-height: 1.4;
+      opacity: 0; visibility: hidden; pointer-events: none; z-index: 3;
+      transition: opacity 160ms var(--ease), visibility 160ms;
+    }
+    .pdf-download:hover .pdf-tip, .pdf-download:focus-visible .pdf-tip { opacity: 1; visibility: visible; }
+    @media (hover: hover) and (pointer: fine) {
+      .pdf-download { opacity: 0; }
+      .profile:hover .pdf-download, .profile:focus-within .pdf-download { opacity: 1; }
+    }
+</style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-blue"></div>
+    <div class="orb orb-violet"></div>
+    <div class="orb orb-teal"></div>
+  </div>
+  <div class="container">
+    <header>
+      <div><h1>Profile Dashboard</h1><p class="muted">Manage your personal profiles.</p></div>
+      <button id="theme-toggle" type="button">Dark mode</button>
+    </header>
+    <main>
+      <div class="section-heading">
+        <div><h2>Profiles</h2><p id="count" class="muted"></p></div>
+        <button id="add" class="primary" type="button">+ Add profile</button>
+      </div>
+      <div id="profiles" class="grid"></div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="profile-form">
+      <h2 id="editor-title">Add profile</h2>
+      <label>Name <input id="name" required maxlength="80" autocomplete="name"></label>
+      <label>Professional role <input id="role" required maxlength="80"></label>
+      <label>Technical skills <input id="skills" required maxlength="300" placeholder="Python, Javascript, Node.js"></label>
+      <p class="muted">Separate skills with commas.</p>
+      <div id="draft-area" class="draft-area" hidden>
+        <div class="draft-heading">
+          <h3>Custom sections</h3>
+          <button id="draft-add" type="button">+ Add section</button>
+        </div>
+        <p id="draft-count" class="muted"></p>
+        <div id="draft-list" class="draft-list"></div>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+      <div class="actions">
+        <button class="primary" type="submit">Save profile</button>
+        <button id="cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm-delete" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete profile?</h2>
+    <p id="delete-message" class="muted"></p>
+    <div class="actions">
+      <button id="delete-confirm" class="danger" type="button">Delete</button>
+      <button id="delete-cancel" type="button">Cancel</button>
+    </div>
+  </dialog>
+  <script>
+    const $ = id => document.getElementById(id);
+    const storageKey = 'profile-dashboard-v1';
+    const limit = 5;
+    const initial = { id: 'initial', name: 'Romanch raj Upadhayay', role: 'Software Engineer',
+      skills: ['Python', 'Javascript', 'Node.js'] };
+    const normalize = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+    const makeId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    let profiles;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      const names = new Set();
+      profiles = Array.isArray(saved) ? saved.filter(p => {
+        if (!p || typeof p.id !== 'string' || typeof p.name !== 'string' ||
+          typeof p.role !== 'string' || !p.name.trim() || !p.role.trim() ||
+          !Array.isArray(p.skills) || !p.skills.every(s => typeof s === 'string')) return false;
+        const key = normalize(p.name);
+        if (names.has(key)) return false;
+        names.add(key);
+        return true;
+      }).slice(0, limit) : [];
+    } catch { profiles = []; }
+    if (!profiles.length) profiles = [{ ...initial }];
+    let statusTimer;
+    function showStatus(message, duration = 0) {
+      clearTimeout(statusTimer);
+      $('status').textContent = message;
+      if (duration) statusTimer = setTimeout(() => { $('status').textContent = ''; }, duration);
+    }
+    const sectionLimit = 4;
+    const sectionKey = id => 'profile-dashboard-sections-v1:' + id;
+    const sectionsByProfile = new Map();
+    function loadSections(id) {
+      try {
+        const data = JSON.parse(localStorage.getItem(sectionKey(id)));
+        if (!Array.isArray(data)) return [];
+        return data.filter(s => s && typeof s.id === 'string' &&
+          typeof s.heading === 'string' && s.heading.trim() &&
+          typeof s.content === 'string' && s.content.trim()).slice(0, sectionLimit);
+      } catch { return []; }
+    }
+    for (const profile of profiles) sectionsByProfile.set(profile.id, loadSections(profile.id));
+    function saveSections(id, sections) {
+      sectionsByProfile.set(id, sections);
+      try {
+        localStorage.setItem(sectionKey(id), JSON.stringify(sections));
+        return true;
+      } catch {
+        showStatus('Section storage is unavailable. Changes will last for this session only.');
+        return false;
+      }
+    }
+    function removeSectionStorage(id) {
+      sectionsByProfile.delete(id);
+      try { localStorage.removeItem(sectionKey(id)); }
+      catch { showStatus('Unable to remove stored sections.', 5000); }
+    }
+    function save() {
+      try { localStorage.setItem(storageKey, JSON.stringify(profiles)); return true; }
+      catch { showStatus('Storage is unavailable. Changes will last for this session only.'); return false; }
+    }
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+    let editingId = null;
+    let deletingId = null;
+    let replacingId = null;
+    // Render a print-friendly, paginated PDF locally. Canvas handles the browser's
+    // available fonts, including characters outside the built-in PDF font sets.
+    function makeProfilePdf(profile) {
+      const width = 595, height = 842, margin = 44, bottom = 790;
+      const pages = [];
+      let canvas, ctx, y;
+      function startPage() {
+        canvas = document.createElement('canvas');
+        canvas.width = width * 2;
+        canvas.height = height * 2;
+        ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas unavailable');
+        ctx.scale(2, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        y = margin;
+      }
+      function finishPage() {
+        ctx.font = '11px Arial, sans-serif';
+        ctx.fillStyle = '#526078';
+        ctx.fillText('Profile  |  ' + (pages.length + 1), margin, 815);
+        const data = canvas.toDataURL('image/jpeg', .94).split(',')[1];
+        if (!data) throw new Error('Image export failed');
+        pages.push(Uint8Array.from(atob(data), c => c.charCodeAt(0)));
+      }
+      function ensure(space) {
+        if (y + space > bottom) { finishPage(); startPage(); }
+      }
+      function wrap(text, font, maxWidth) {
+        ctx.font = font;
+        const lines = [];
+        for (const paragraph of String(text).split(/\r?\n/)) {
+          let line = '';
+          for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+            const candidate = line ? line + ' ' + word : word;
+            if (ctx.measureText(candidate).width <= maxWidth) { line = candidate; continue; }
+            if (line) { lines.push(line); line = ''; }
+            for (const char of Array.from(word)) {
+              if (line && ctx.measureText(line + char).width > maxWidth) { lines.push(line); line = ''; }
+              line += char;
+            }
+          }
+          lines.push(line);
+        }
+        return lines;
+      }
+      function write(text, font, color, leading) {
+        const lines = wrap(text, font, width - margin * 2);
+        for (const line of lines) {
+          ensure(leading);
+          ctx.font = font;
+          ctx.fillStyle = color;
+          ctx.textBaseline = 'top';
+          ctx.fillText(line, margin, y);
+          y += leading;
+        }
+      }
+      function heading(text) {
+        ensure(50);
+        y += 12;
+        write(text, 'bold 15px Arial, sans-serif', '#243552', 21);
+        y += 4;
+      }
+      startPage();
+      write(profile.name, 'bold 26px Arial, sans-serif', '#17233b', 33);
+      write(profile.role, '16px Arial, sans-serif', '#445571', 22);
+      y += 12;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(margin, y, width - margin * 2, 1);
+      y += 8;
+      heading('Technical skills');
+      write(profile.skills.join(', '), '13px Arial, sans-serif', '#26344a', 19);
+      for (const section of sectionsByProfile.get(profile.id) || []) {
+        heading(section.heading);
+        write(section.content, '13px Arial, sans-serif', '#26344a', 19);
+      }
+      finishPage();
+
+      // PDF objects contain JPEG streams. Byte offsets are measured after encoding.
+      const encoder = new TextEncoder(), chunks = [], offsets = [0];
+      let size = 0;
+      function add(value) {
+        const bytes = typeof value === 'string' ? encoder.encode(value) : value;
+        chunks.push(bytes);
+        size += bytes.length;
+      }
+      function object(id, body) {
+        offsets[id] = size;
+        add(id + ' 0 obj\n');
+        add(body);
+        add('\nendobj\n');
+      }
+      add('%PDF-1.4\n');
+      object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+      const kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+      object(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + pages.length + ' >>');
+      pages.forEach((image, i) => {
+        const id = 3 + i * 3;
+        object(id, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ' +
+          (id + 1) + ' 0 R >> >> /Contents ' + (id + 2) + ' 0 R >>');
+        offsets[id + 1] = size;
+        add((id + 1) + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width 1190 /Height 1684 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
+          image.length + ' >>\nstream\n');
+        add(image);
+        add('\nendstream\nendobj\n');
+        const content = 'q\n595 0 0 842 0 0 cm\n/Im0 Do\nQ\n';
+        object(id + 2, '<< /Length ' + encoder.encode(content).length + ' >>\nstream\n' + content + 'endstream');
+      });
+      const xref = size;
+      add('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
+      for (let i = 1; i < offsets.length; i++) add(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      add('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+    function downloadProfile(profile) {
+      try {
+        const blob = makeProfilePdf(profile);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = (profile.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'profile') + '.pdf';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch {
+        showStatus('Unable to create the PDF in this browser.', 5000);
+      }
+    }
+    function pdfButton(profile) {
+      const button = element('button', undefined, 'pdf-download');
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Download ' + profile.name + ' as PDF');
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+      icon.setAttribute('stroke-width', '1.7');
+      icon.setAttribute('stroke-linecap', 'round');
+      icon.setAttribute('stroke-linejoin', 'round');
+      icon.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M6 3h8l5 5v13H6z M14 3v5h5 M12 10v7 M9 14l3 3 3-3');
+      icon.append(path);
+      const tip = element('span', 'Download as PDF', 'pdf-tip');
+      tip.setAttribute('aria-hidden', 'true');
+      button.append(icon, tip);
+      button.onclick = () => downloadProfile(profile);
+      return button;
+    }
+    function render() {
+      const grid = $('profiles');
+      const previous = new Map(Array.from(grid.children, card =>
+        [card.dataset.profileId, card.getBoundingClientRect()]));
+      const existing = new Set(previous.keys());
+      grid.replaceChildren();
+      grid.style.setProperty('--columns', String(Math.min(profiles.length, 3)));
+      $('count').textContent = profiles.length + ' of ' + limit + ' profiles';
+      $('add').disabled = profiles.length >= limit;
+      profiles.forEach(p => {
+        const card = element('article', undefined, 'profile');
+        card.dataset.profileId = p.id;
+        card.append(pdfButton(p));
+        if (!existing.has(p.id)) {
+          card.classList.add('entering');
+          card.addEventListener('animationend', () => card.classList.remove('entering'), { once: true });
+        }
+        const initials = p.name.trim().split(/\s+/).slice(0, 2).map(s => s[0].toUpperCase()).join('');
+        const avatar = element('div', initials, 'avatar');
+        avatar.setAttribute('aria-hidden', 'true');
+        card.append(avatar, element('h3', p.name), element('p', p.role, 'role muted'));
+        const skills = element('div', undefined, 'skills');
+        const list = element('ul');
+        p.skills.forEach(s => list.append(element('li', s)));
+        skills.append(element('h4', 'Technical skills'), list);
+        card.append(skills);
+        appendCustomSections(card, p);
+        const actions = element('div', undefined, 'actions');
+        const edit = element('button', 'Edit');
+        const del = element('button', 'Delete', 'danger');
+        edit.setAttribute('aria-label', 'Edit ' + p.name);
+        del.setAttribute('aria-label', 'Delete ' + p.name);
+        edit.onclick = () => openEditor(p);
+        del.onclick = () => askDelete(p);
+        actions.append(edit, del);
+        card.append(actions);
+        grid.append(card);
+      });
+      // Animate surviving cards from their previous grid positions and sizes.
+      if (!reducedMotion()) {
+        for (const card of grid.children) {
+          const first = previous.get(card.dataset.profileId);
+          if (!first || !card.animate) continue;
+          const last = card.getBoundingClientRect();
+          if (!last.width || !last.height) continue;
+          const dx = first.left - last.left;
+          const dy = first.top - last.top;
+          const sx = first.width / last.width;
+          const sy = first.height / last.height;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1 &&
+              Math.abs(sx - 1) < .005 && Math.abs(sy - 1) < .005) continue;
+          card.animate([
+            { transformOrigin: 'top left', transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sx + ', ' + sy + ')' },
+            { transformOrigin: 'top left', transform: 'none' }
+          ], { duration: 240, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+        }
+      }
+    }
+    const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pause = ms => new Promise(resolve => setTimeout(resolve, reducedMotion() ? 0 : ms));
+    async function closeDialog(dialog) {
+      if (!dialog.open || dialog.classList.contains('closing')) return;
+      dialog.classList.add('closing');
+      await pause(180);
+      dialog.close();
+      dialog.classList.remove('closing');
+    }
+    for (const dialog of document.querySelectorAll('dialog')) {
+      dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        closeDialog(dialog);
+      });
+    }
+    let draftSections = [];
+    function renderDraftSections() {
+      const list = $('draft-list');
+      list.replaceChildren();
+      $('draft-count').textContent = draftSections.length + ' of ' + sectionLimit + ' sections';
+      $('draft-add').disabled = draftSections.length >= sectionLimit;
+      draftSections.forEach((section, index) => {
+        const item = element('div', undefined, 'draft-section');
+        const heading = element('label', 'Heading ' + (index + 1));
+        const title = element('input');
+        title.required = true;
+        title.maxLength = 80;
+        title.value = section.heading;
+        title.oninput = () => { section.heading = title.value; };
+        heading.append(title);
+        const contentLabel = element('label', 'Content');
+        const content = element('textarea');
+        content.required = true;
+        content.maxLength = 5000;
+        content.rows = 4;
+        content.value = section.content;
+        content.oninput = () => { section.content = content.value; };
+        contentLabel.append(content);
+        const remove = element('button', 'Remove section', 'danger');
+        remove.type = 'button';
+        remove.onclick = () => { draftSections.splice(index, 1); renderDraftSections(); };
+        item.append(heading, contentLabel, remove);
+        list.append(item);
+      });
+    }
+    $('draft-add').onclick = () => {
+      if (draftSections.length >= sectionLimit) return;
+      draftSections.push({ id: makeId(), heading: '', content: '' });
+      renderDraftSections();
+      $('draft-list').lastElementChild.querySelector('input').focus();
+    };
+    function appendCustomSections(card, profile) {
+      const sections = sectionsByProfile.get(profile.id) || [];
+      if (!sections.length) return;
+      const group = element('div', undefined, 'custom-sections');
+      group.append(element('h4', 'Custom sections'));
+      for (const section of sections) {
+        const item = element('section', undefined, 'custom-item');
+        item.append(element('h5', section.heading), element('p', section.content, 'custom-content'));
+        group.append(item);
+      }
+      card.append(group);
+    }
+    function openEditor(profile, replacement = null) {
+      editingId = profile ? profile.id : null;
+      replacingId = replacement;
+      $('editor-title').textContent = replacement ? 'Create a replacement profile' : profile ? 'Edit profile' : 'Add profile';
+      $('name').value = profile ? profile.name : '';
+      $('role').value = profile ? profile.role : '';
+      $('skills').value = profile ? profile.skills.join(', ') : '';
+      $('draft-area').hidden = !profile;
+      draftSections = (profile ? sectionsByProfile.get(profile.id) || [] : []).map(s => ({ ...s }));
+      renderDraftSections();
+      $('error').textContent = '';
+      $('editor').showModal();
+    }
+    $('add').onclick = () => { if (profiles.length < limit) openEditor(null); };
+    $('cancel').onclick = () => closeDialog($('editor'));
+    $('profile-form').onsubmit = event => {
+      event.preventDefault();
+      if ($('editor').classList.contains('closing')) return;
+      const name = $('name').value.trim();
+      const role = $('role').value.trim();
+      const skills = [...new Set($('skills').value.split(',').map(s => s.trim()).filter(Boolean))];
+      if (!name || !role || !skills.length) { $('error').textContent = 'Enter a name, role and at least one skill.'; return; }
+      if (profiles.some(p => p.id !== editingId && p.id !== replacingId && normalize(p.name) === normalize(name))) {
+        $('error').textContent = 'A profile with this name already exists.'; return;
+      }
+      if (draftSections.some(s => !s.heading.trim() || !s.content.trim())) {
+        $('error').textContent = 'Enter a heading and content for every custom section.'; return;
+      }
+      const savedSections = draftSections.map(s => ({ ...s, heading: s.heading.trim(), content: s.content.trim() }));
+      let savedId = editingId;
+      if (editingId) {
+        profiles = profiles.map(p => p.id === editingId ? { ...p, name, role, skills } : p);
+      } else {
+        if (replacingId) {
+          profiles = profiles.filter(p => p.id !== replacingId);
+          removeSectionStorage(replacingId);
+        }
+        if (profiles.length >= limit) { $('error').textContent = 'The profile limit has been reached.'; return; }
+        savedId = makeId();
+        profiles.push({ id: savedId, name, role, skills });
+      }
+      closeDialog($('editor'));
+      const profileSaved = save();
+      const sectionsSaved = saveSections(savedId, savedSections);
+      if (profileSaved && sectionsSaved) showStatus('Profile saved.', 5000);
+      render();
+    };
+    function askDelete(p) {
+      deletingId = p.id;
+      $('delete-message').textContent = profiles.length === 1
+        ? 'To keep the dashboard populated, deleting this last profile requires creating a replacement.'
+        : 'Delete ' + p.name + '? This cannot be undone.';
+      $('confirm-delete').showModal();
+    }
+    $('delete-cancel').onclick = () => closeDialog($('confirm-delete'));
+    $('delete-confirm').onclick = async () => {
+      if ($('confirm-delete').classList.contains('closing')) return;
+      const id = deletingId;
+      await closeDialog($('confirm-delete'));
+      if (profiles.length === 1) { openEditor(null, id); return; }
+      const card = Array.from($('profiles').children).find(node => node.dataset.profileId === id);
+      if (card) card.classList.add('leaving');
+      profiles = profiles.filter(p => p.id !== id);
+      removeSectionStorage(id);
+      showStatus('Profile deleted.', 5000);
+      save();
+      await pause(180);
+      render();
+    };
+    const root = document.documentElement;
+    function setTheme(theme) {
+      root.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+      $('theme-toggle').textContent = root.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
+    }
+    let theme;
+    try { theme = localStorage.getItem('profile-theme'); } catch {}
+    setTheme(theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    $('theme-toggle').onclick = () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      const apply = () => {
+        setTheme(next);
+        try { localStorage.setItem('profile-theme', next); } catch {}
+      };
+      if (document.startViewTransition && !reducedMotion()) {
+        document.startViewTransition(apply);
+      } else {
+        apply();
+      }
+    };
+    render();
+    save();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
